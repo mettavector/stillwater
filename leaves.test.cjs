@@ -29,3 +29,15 @@ test('color follows the light source and the highlight switches sides as a leaf 
  assert.ok(near.facing>0 && leafLight(sun,150,70,Math.PI,0).facing<0)
  assert.equal(leafLight(sun,150,50,0,0).facing,0)
 })
+
+test('each click spreads leaves through all four quadrants at every spray size',()=>{
+ const {leafRay}=require('./leaves')
+ for(let n=6;n<=18;n++)for(let turn=0;turn<360;turn++){
+   const quadrants=new Set()
+   for(let i=0;i<n;i++){
+     const {dx,dy}=leafRay(i,n,turn*Math.PI/180,()=>i%2?.999:0)
+     quadrants.add(Math.sign(dx||1)+','+Math.sign(dy||1))
+   }
+   assert.equal(quadrants.size,4)
+ }
+})

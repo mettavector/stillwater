@@ -33,7 +33,13 @@ function leafLight(light,x,y,angle,index){
  const facing=(dx*Math.sin(angle)-dy*Math.cos(angle))/Math.max(1,distance)
  return {rgb,facing,strength}
 }
-if(typeof module!=='undefined')module.exports={leafCounter,leafLight}
+// Rotate the whole spray, then vary each direction within its own arc.
+function leafRay(i,n,rotation,random=Math.random){
+ const angle=rotation+(i+.34*(random()-.5))*2*Math.PI/n
+ const reach=78+random()*46
+ return {dx:Math.cos(angle)*reach,dy:Math.sin(angle)*reach}
+}
+if(typeof module!=='undefined')module.exports={leafCounter,leafLight,leafRay}
 
 function setupLeaves(canvas){
  const stage=document.body,pen=canvas.getContext('2d')
@@ -44,12 +50,16 @@ function setupLeaves(canvas){
    frame=null;particles=[];count=leafCounter()
    pen.clearRect(0,0,canvas.width,canvas.height)
  }
- function scatter(x,y,n=count(Date.now())){
+ function scatter(x,y,n=count(Date.now()),celebration=false){
+   const rotation=rand(0,2*Math.PI)
    const scale=Math.min(1,stage.clientWidth/570)
    for(let i=0;i<n;i++){
      const side=(i+rand(.1,.9))/n*2-1
-     particles.push({x,y,scale,side,age:-rand(0,.12),life:rand(2.1,2.95),
-       vx:side*rand(120,235),lift:rand(65,129)*(1-.35*side*side),
+     // Keep the completion fan above the gratitude message.
+     const ray=celebration
+       ? {dx:side*rand(65,127),dy:-rand(65,129)*(1-.35*side*side)}
+       : leafRay(i,n,rotation)
+     particles.push({x,y,scale,side,ray,celebration,age:-rand(0,.12),life:rand(2.1,2.95),
        len:rand(14,26)*(.78+.22*scale),p:rand(0,6.28),phase:rand(2.5,4.8),variant:i%daylightLeaves.length})
    }
    particles=particles.slice(-144)
@@ -68,7 +78,8 @@ function setupLeaves(canvas){
     const t=q.age,u=t/q.life
     if(u<=0||u>=1)continue
     const ease=1-Math.exp(-3*t),flutter=Math.sin(q.phase*t+q.p)
-    const dx=q.vx*.54*ease+14*flutter*ease,dy=-q.lift*(1-Math.exp(-5*t))+167*u**1.65
+    const dx=(q.ray.dx+14*flutter)*ease
+    const dy=q.ray.dy*(q.celebration?1-Math.exp(-5*t):ease)+167*u**1.65
     const a=q.side*.8+q.p+t*(q.side*2+.6)+flutter*.48
     const x=q.x+dx*q.scale,y=q.y+dy*q.scale
     const {rgb,facing,strength}=leafLight(sceneLight,x,y,a,q.variant)
@@ -108,6 +119,6 @@ function setupLeaves(canvas){
    if(!cfg.motion||calm.matches||document.hidden)return
    const message=document.getElementById('gratitude').getBoundingClientRect()
    const bounds=canvas.getBoundingClientRect()
-   scatter(message.left+message.width/2-bounds.left,message.top-bounds.top+10,7)
+   scatter(message.left+message.width/2-bounds.left,message.top-bounds.top+10,7,true)
  }
 }
