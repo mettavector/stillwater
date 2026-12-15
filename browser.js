@@ -4,7 +4,7 @@ if(!native){
  $('webOptions').hidden=false
  const onlineApp=location.protocol!=='file:'&&window.isSecureContext
  const hasWorker=onlineApp&&'serviceWorker' in navigator
- const registration=hasWorker?navigator.serviceWorker.register('./sw.js').catch(()=>null):Promise.resolve(null)
+ const registration=hasWorker?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null)
  const floating=onlineApp&&window.documentPictureInPicture?.requestWindow&&window.documentPictureInPicture
  const locks=onlineApp&&navigator.wakeLock
  const canNotify=onlineApp&&'Notification' in window

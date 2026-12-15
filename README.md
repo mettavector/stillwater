@@ -49,4 +49,4 @@ The script generates the icon and chimes, builds and locally signs the app and r
 
 ## Publishing
 
-GitHub Pages serves the repository root on `main`. Keep the app links relative for project hosting. Update the cache version and asset list in `sw.js` when the app shell changes. Close all Stillwater tabs to activate a newly cached version.
+GitHub Pages serves the repository root on `main`. Keep the app links relative for project hosting. Update the cache version and asset list in `sw.js` when the app shell changes. Reload after your session to use a newly cached version. Open timers are never force-reloaded.

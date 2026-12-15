@@ -73,3 +73,24 @@ test('ask once on first start and honor a saved opt-out or dismissal',async()=>{
    assert.equal(requests,1)
  }
 })
+
+test('an update fetches fresh assets and takes over without waiting for every tab to close',async()=>{
+ const events={},order=[],scope='https://example.org/stillwater/'
+ const context=vm.createContext({
+   URL,Request,
+   self:{registration:{scope},addEventListener(name,fn){events[name]=fn},
+     skipWaiting(){order.push('skip')},clients:{claim(){order.push('claim')}}},
+   caches:{async open(){return {async addAll(requests){
+     assert.ok(requests.every(r=>r.cache==='reload'&&r.url.startsWith(scope)))
+     assert.ok(requests.some(r=>r.url===scope+'leaves.js'))
+     order.push('fresh')
+   }}},async keys(){return ['stillwater:'+scope+':4','other-app']},async delete(key){order.push(key)}}
+ })
+ vm.runInContext(fs.readFileSync('sw.js','utf8'),context)
+ for(const name of ['install','activate']){
+   let job
+   events[name]({waitUntil(promise){job=promise}})
+   await job
+ }
+ assert.deepEqual(order,['fresh','skip','stillwater:'+scope+':4','claim'])
+})
