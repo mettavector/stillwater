@@ -1,0 +1,48 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const vm=require('node:vm')
+
+test('offline shell covers the web interface and installed app icons',()=>{
+ const scope='https://example.org/stillwater/'
+ const context=vm.createContext({self:{registration:{scope},addEventListener(){}}})
+ vm.runInContext(fs.readFileSync('sw.js','utf8'),context)
+ const shell=vm.runInContext('shell',context)
+ const html=fs.readFileSync('index.html','utf8')
+ const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'))
+ for(const item of shell)assert.ok(fs.existsSync(item),item)
+ for(const [,path] of html.matchAll(/(?:src|href)="([^"]+)"/g))assert.ok(shell.includes(path),path)
+ for(const icon of manifest.icons)assert.ok(shell.includes(icon.src))
+ assert.ok(shell.includes(manifest.start_url))
+ assert.equal(new URL(manifest.scope,scope).href,scope)
+})
+
+test('a wake lock granted after pause is released, then visibility restores it only while running',async()=>{
+ const events={},fields={},requests=[]
+ const context=vm.createContext({
+   native:false,location:{protocol:'https:'},window:{isSecureContext:true,clearInterval(){},addEventListener(){}},
+   document:{hidden:false,body:{classList:{add(){}}},addEventListener(name,fn){events[name]=fn}},
+   navigator:{wakeLock:{request:()=>new Promise(resolve=>requests.push(resolve))}},
+   $:id=>fields[id]??={setAttribute(){},addEventListener(){}},matchMedia:()=>({matches:true}),
+   cfg:{},timer:{running:false},browserView:null,landscape(){},adjust(){},clearInterval(){},pulse(){}
+ })
+ context.window.setInterval=()=>1
+ vm.runInContext(fs.readFileSync('browser.js','utf8'),context)
+ const tick=()=>context.browserView.tick('25:00','Focus',true)
+ let releases=0
+ const grant=async()=>{
+   requests.shift()({release:async()=>{releases++},addEventListener(){}})
+   await new Promise(resolve=>setImmediate(resolve))
+ }
+ context.timer.running=true;tick()
+ context.timer.running=false;tick()
+ await grant()
+ assert.equal(releases,1)
+ context.timer.running=true;tick();await grant()
+ context.document.hidden=true;events.visibilitychange()
+ assert.equal(releases,2)
+ context.document.hidden=false;events.visibilitychange();await grant()
+ context.timer.running=false;tick()
+ assert.equal(releases,3)
+ assert.equal(requests.length,0)
+})

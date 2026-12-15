@@ -8,7 +8,17 @@ A quiet Pomodoro timer that pairs gentle, randomly spaced chimes with an intenti
 
 ## Get started
 
-Open `index.html` in a browser for a quick try. For background reminders, build the Mac app using the instructions below.
+[Open Stillwater](https://mettavector.github.io/stillwater/) in your browser. Install it from the browser menu or use Add to Home Screen on your phone. The app caches its files for offline use after a successful online visit. Your preferences stay in this browser. Keep the app open during sessions. Reloading clears the running timer.
+
+### Browser settings
+
+In **Settings → While you focus**, choose the features your browser supports.
+
+- **Open floating timer** opens a small always-on-top window with a countdown, controls and your intention at each ping. Open it yourself once per session or whenever you want it. The main timer keeps running when you close it.
+- **System reminders** optionally show your task or intention outside the browser when the tab is hidden and the floating window is closed. These can be visible on shared screens. This setting requires permission. There is no push server. Browsers may delay or suspend background timers, especially on phones.
+- **Keep screen awake** requests a screen wake lock while a session runs in the foreground, including breaks. It defaults on for touch devices. Power saving may override it. Pausing or finishing releases the lock.
+
+The Mac app bundles the same interface. Its native panel works independently of browser permissions. For a quick local preview you can open `index.html` directly. Use HTTPS for the full web experience.
 
 ## Using the timer
 
@@ -20,7 +30,7 @@ Set your task below the time and type a brief intention at the bottom. The wavef
 - The sky follows your local clock. The sun crosses from 6 a.m. to 6 p.m., then the moon crosses overnight. The scene updates each minute, even with motion off. No location access is needed.
 - Open **Settings → Background Noise** to preview **Running water** or adjust its volume. **Show visual effects** controls swaying pines, flying birds and lake ripples together. Sound is opt-in and follows the main volume. It continues across breaks and fades out on pause or completion. The original 36-second brook is synthesized locally. Enable **Shuffle water** for six variations in random order with four-second crossfades. Each new stretch uses fresh water sounds. Listen previews one round when shuffle is on. Click the scenery to release 6–8 leaves. Each extra click in the busiest 10 seconds adds one leaf, up to 18. After 5 seconds without a background click the next spray starts fresh. Leaves pick up gold near the sun and silvery blues near the moon. The highlight follows the light as each leaf turns. Animation respects Reduce Motion.
 - Drag the glass strip beside the window buttons to move the Mac window. It turns smoky black when the moon rises. Minimize to work in other apps. While running, the close button minimizes. Pause before putting the Mac to sleep if you want to preserve focus time. Missed pings do not replay.
-- Task, intention and settings stay in local preferences. Quit ends the active session. The app needs no account or network.
+- Task, intention and settings stay in local preferences. Quit ends the active session. No account is required.
 
 ## Build on macOS
 
@@ -35,3 +45,8 @@ open build/Stillwater.app
 ```
 
 The script generates the icon and chimes, builds and locally signs the app and runs a hidden-window reminder check without playing audio. The build is for the local architecture. The HTML version can also run directly in a browser, with in-page reminders subject to browser background throttling.
+
+
+## Publishing
+
+GitHub Pages serves the repository root on `main`. Keep the app links relative for project hosting. Update the cache version and asset list in `sw.js` when the app shell changes. Close all Stillwater tabs to activate a newly cached version.

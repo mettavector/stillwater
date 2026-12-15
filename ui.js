@@ -25,6 +25,7 @@ function save(){
  if(native)native.postMessage({save:data})
  else try{localStorage.setItem('stillwater1',data)}catch{}
 }
+let browserView
 let ctx,removeToast,resizeID,lastStatus,lastRunning
 function ready(){
  if(native&&!cfg.shuffle)return
@@ -46,7 +47,7 @@ function cue(kind,settings=cfg){
  const volume=cfg.mute&&kind!=='listen'?0:settings.volume/100
  const tone=kind==='ping'||kind==='listen'?settings.tone:'end'
  if(native){native.postMessage({tone,volume,message:kind==='listen'?'':msg});return}
- if(kind!=='listen')toast(msg)
+ if(kind!=='listen'){toast(msg);browserView?.remind(msg)}
  if(volume&&ctx){
   const [frequency,length]=sounds[tone]
   for(const [freq,gain,delay] of [[frequency,.28,0],[frequency*2.01,.035,0],...(tone==='end'?[[660,.23,.34]]:[])]){
@@ -73,6 +74,7 @@ function draw(){
  let title=(timer.done?'':time+' · ')+phase+' · Stillwater'
  if(document.title!==title)document.title=title
  let state=[timer.index,cfg.count,timer.running,timer.left===timer.duration].join()
+ browserView?.tick(time,phase,state!==lastStatus)
  if(state===lastStatus)return
  lastStatus=state
  const justFinished=timer.done&&$('gratitude').hidden
@@ -233,5 +235,5 @@ $('motion').onclick=()=>{cfg.motion=!cfg.motion;save();animateScene();syncWater(
 calm.addEventListener('change',syncWater)
 const celebrate=setupLeaves($('leaves'))
 landscape($('art'));adjust();paint()
-if(!native)setInterval(pulse,200)
+
 document.addEventListener('visibilitychange',pulse)

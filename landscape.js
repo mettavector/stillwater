@@ -17,7 +17,7 @@ document.addEventListener('visibilitychange',refreshSky)
 window.addEventListener('focus',refreshSky)
 window.addEventListener('pageshow',refreshSky)
 function landscape(canvas){
- const d=Math.min(devicePixelRatio,2), w=innerWidth,h=Math.max(innerHeight,620)
+ const d=Math.min(devicePixelRatio,2), w=innerWidth,h=document.body.clientHeight
  canvas.width=w*d;canvas.height=h*d
  let c=canvas.getContext('2d');c.scale(d,d)
  let seed=37
