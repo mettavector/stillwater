@@ -101,7 +101,7 @@ if(!native){
    interval=clockWindow.setInterval(pulse,250)
  }
  $('floatTimer').hidden=!floating
- const floatInfo=floating?'Keep the timer and reminders above other windows.':'Floating windows are unavailable here. Reminders still appear in the app.'
+ const floatInfo=floating?'Keep the timer and reminders above other windows.':'Floating windows are unavailable here.'
  $('floatHint').textContent=floatInfo
  $('floatTimer').onclick=async()=>{
    if(mini&&!mini.closed){mini.close();return}
