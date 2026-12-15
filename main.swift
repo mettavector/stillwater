@@ -2,14 +2,56 @@ import Cocoa
 import WebKit
 import AVFoundation
 
+final class GlassBar: NSVisualEffectView {
+    override var mouseDownCanMoveWindow: Bool { true }
+    override func mouseDown(with event: NSEvent) {
+        window?.performDrag(with:event)
+    }
+
+    func adapt(night: Bool) {
+        appearance = NSAppearance(named:night ? .darkAqua : .aqua)
+        material = night ? .hudWindow : .titlebar
+        layer?.backgroundColor = (night ? NSColor.black.withAlphaComponent(0.38)
+                                       : NSColor(calibratedRed:0.76,green:0.88,blue:0.86,alpha:0.28)).cgColor
+    }
+}
+
 final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, NSWindowDelegate {
     var window: NSWindow!
     var web: WKWebView!
+    let bar = GlassBar()
     var timer: Timer?
     var activity: NSObjectProtocol?
     var panel: NSPanel?
     var dismiss: Timer?
     var sound: AVAudioPlayer?
+    var stream: AVAudioPlayer?
+    var streamStop: Timer?
+    var streamVolume: Float = 0
+
+    func setStream(_ target:Float) {
+        streamStop?.invalidate()
+        streamVolume=target
+        if target == 0 {
+            guard let player=stream,player.isPlaying else{return}
+            player.setVolume(0,fadeDuration:0.25)
+            streamStop=Timer.scheduledTimer(withTimeInterval:0.3,repeats:false){[weak self] _ in
+                if self?.streamVolume == 0 {player.pause()}
+            }
+            return
+        }
+        if stream == nil,let url=Bundle.main.url(forResource:"brook",withExtension:"wav"){
+            stream=try? AVAudioPlayer(contentsOf:url)
+            stream?.numberOfLoops = -1
+        }
+        guard let player=stream else{return}
+        let starting = !player.isPlaying
+        if starting {player.volume=0;player.play()}
+        player.setVolume(test ? 0 : target, fadeDuration:starting ? 0.9 : 0.09)
+    }
+    @objc func didWake(_ notice:Notification) {
+        web.evaluateJavaScript("pulse();syncWater()")
+    }
     var running = false
     var ticking = false
     let test = CommandLine.arguments.contains("--verify")
@@ -26,7 +68,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, NSWind
             edit.submenu!.addItem(withTitle:title,action:NSSelectorFromString(key=="a" ? "selectAll:" : title.lowercased()+":"),keyEquivalent:key)
         }
         NSApp.mainMenu = menu
+        NSWorkspace.shared.notificationCenter.addObserver(self,selector:#selector(didWake(_:)),name:NSWorkspace.didWakeNotification,object:nil)
         let config = WKWebViewConfiguration()
+        config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(self,name:"stillwater")
         if !test, let saved=UserDefaults.standard.string(forKey:"settings"),
            let data=try? JSONEncoder().encode(saved),let source=String(data:data,encoding:.utf8){
@@ -38,10 +82,36 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, NSWind
         window=NSWindow(contentRect:rect,styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],backing:.buffered,defer:false)
         window.title="Stillwater"
         window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent=true
+        window.titlebarAppearsTransparent = true
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        // Keep a native drag target above the interactive web view.
+        window.isMovable = true
         window.isReleasedWhenClosed=false
-        window.contentMinSize=NSSize(width:650,height:620)
-        window.contentView=web
+        let root = NSView(frame:rect)
+        window.contentView = root
+        bar.blendingMode = .behindWindow
+        bar.state = .active
+        bar.wantsLayer = true
+        bar.adapt(night: false)
+        web.translatesAutoresizingMaskIntoConstraints = false
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(web)
+        root.addSubview(bar)
+        // Let AppKit choose the title bar height, including in full screen.
+        let guide = window.contentLayoutGuide as! NSLayoutGuide
+        NSLayoutConstraint.activate([
+            web.topAnchor.constraint(equalTo:guide.topAnchor),
+            web.bottomAnchor.constraint(equalTo:root.bottomAnchor),
+            web.leadingAnchor.constraint(equalTo:root.leadingAnchor),
+            web.trailingAnchor.constraint(equalTo:root.trailingAnchor),
+            bar.topAnchor.constraint(equalTo:root.topAnchor),
+            bar.bottomAnchor.constraint(equalTo:web.topAnchor),
+            bar.leadingAnchor.constraint(equalTo:root.leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo:root.trailingAnchor)
+        ])
+        root.layoutSubtreeIfNeeded()
+        window.contentMinSize = NSSize(width:650,height:620+bar.bounds.height)
         window.delegate=self
         window.center()
         let base=Bundle.main.resourceURL!
@@ -52,19 +122,58 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, NSWind
         } else {
             DispatchQueue.main.asyncAfter(deadline:.now()+2) {
                 self.web.evaluateJavaScript("""
-                (()=>{ $('task').value='Test'; $('task').dispatchEvent(new Event('input'));
+                (()=>{ window.webkit.messageHandlers.stillwater.postMessage({night:true}); $('task').value='Test'; $('task').dispatchEvent(new Event('input'));
                 $('intent').value='Breathe'; $('intent').dispatchEvent(new Event('input'));
-                $('start').click(); timer.end=Date.now()+timer.next+400; })()
+                $('flow').click(); $('start').click(); timer.end=Date.now()+timer.next+400; })()
                 """)
                 DispatchQueue.main.asyncAfter(deadline:.now()+1.8) {
+                    let dark = self.bar.material == .hudWindow
+                    let playing = self.stream?.isPlaying == true && self.stream?.numberOfLoops == -1
                     self.web.evaluateJavaScript("""
-                    (()=>{ if(timer.running)$('start').click();
+                    (()=>{ window.webkit.messageHandlers.stillwater.postMessage({night:false}); if(timer.running)$('start').click();
                     return [cfg.task,timer.running,$('chimes').offsetWidth,$('phase').textContent].join('|') })()
                     """){ value,error in
                         let message=self.panel?.contentView?.subviews.compactMap{($0 as? NSTextField)?.stringValue}.last
                         let ok = value as? String == "Test|false|42|Focus" && self.sound != nil && message=="Breathe" && !self.running
-                        print("Hidden timer, native cue, intention, pause:",ok,value ?? "",error?.localizedDescription ?? "")
-                        exit(ok ? 0 : 1)
+                        DispatchQueue.main.asyncAfter(deadline:.now()+0.55) {
+                            let window = self.window!
+                            let barHeight = window.frame.height - self.web.bounds.height
+                            let movable = window.isMovable && window.styleMask.contains(.titled) && barHeight > 0
+                            let bar = self.bar
+                            let controls = [NSWindow.ButtonType.closeButton,.miniaturizeButton,.zoomButton].allSatisfy {
+                                window.standardWindowButton($0)?.isHidden == false
+                            }
+                            let glass = bar.bounds.height == barHeight && bar.mouseDownCanMoveWindow
+                                && bar.bounds.width == self.web.bounds.width && window.titleVisibility == .hidden
+                            let adaptive = dark && bar.material == .titlebar
+                            print("Movable, controls, glass, adaptive, height:",movable,controls,glass,adaptive,barHeight)
+                            let passed = ok && playing && self.stream?.isPlaying == false && movable && controls && glass && adaptive
+                            print("Hidden timer, chime, intention, water loop and pause:",passed,value ?? "",error?.localizedDescription ?? "")
+                            self.web.evaluateJavaScript("$('shuffle').click(); $('waterPreview').click()")
+                            DispatchQueue.main.asyncAfter(deadline:.now()+1.0){
+                                self.web.evaluateJavaScript("(()=>{const ok=ctx.state==='running' && shuffled?.current()!==undefined; $('waterPreview').click(); return ok && !shuffled})()"){result,_ in
+                                    print("Shuffle play and stop:",result ?? "failed")
+                                    print("Reminder dismissed:",self.panel == nil)
+                                    let verified = passed && result as? Bool == true && self.panel == nil
+                                    self.web.evaluateJavaScript("""
+                                    (()=>{
+                                      cfg.flow=false
+                                      timer.start(Date.now())
+                                      timer.end=Date.now()-7200000
+                                      timer.tick(Date.now())
+                                      draw()
+                                      const finished=timer.done && $('time').hidden && !$('gratitude').hidden &&
+                                        $('gratitude').textContent==='Your effort today matters. Take a moment to appreciate it.'
+                                      $('start').click()
+                                      return finished && timer.running && timer.index===0 && !$('time').hidden && $('gratitude').hidden
+                                    })()
+                                    """){done,_ in
+                                        print("Gratitude and restart:",done ?? "failed")
+                                        exit(verified && done as? Bool == true ? 0 : 1)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -80,6 +189,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, NSWind
     func userContentController(_ controller:WKUserContentController,didReceive msg:WKScriptMessage){
         guard msg.frameInfo.isMainFrame, msg.frameInfo.request.url?.isFileURL == true,
               let data=msg.body as? [String:Any] else{return}
+        if let night=data["night"] as? Bool { bar.adapt(night:night) }
         if let value=data["save"] as? String, !test {UserDefaults.standard.set(value,forKey:"settings")}
         if let on=data["running"] as? Bool,on != running {
             running=on
@@ -95,6 +205,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, NSWind
                 if let a=activity{ProcessInfo.processInfo.endActivity(a);activity=nil}
             }
         }
+        if let gain=data["stream"] as? Double {setStream(Float(min(1,max(0,gain))))}
         if let v=data["liveVolume"] as? Double {sound?.volume=Float(v)}
         if let tone=data["tone"] as? String,let vol=data["volume"] as? Double,vol>0,
            ["end","bowl","wood","drop"].contains(tone),
@@ -129,7 +240,16 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, NSWind
         v.addSubview(title);v.addSubview(label);p.contentView=v
         panel=p
         if !test {p.orderFrontRegardless()}
-        dismiss=Timer.scheduledTimer(withTimeInterval:8,repeats:false){_ in p.orderOut(nil)}
+        dismiss=Timer.scheduledTimer(withTimeInterval:test ? 1.65 : 8,repeats:false){ [weak self] _ in
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = self?.test == true ? 0.35 : 1.8
+                context.timingFunction = CAMediaTimingFunction(name:.easeInEaseOut)
+                p.animator().alphaValue = 0
+            }, completionHandler: { [weak self] in
+                p.orderOut(nil)
+                if self?.panel === p { self?.panel = nil }
+            })
+        }
     }
 }
 let app=NSApplication.shared

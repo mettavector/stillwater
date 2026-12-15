@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 APP="$PWD/build/Stillwater.app"
 RES="$APP/Contents/Resources"
 mkdir -p "$APP/Contents/MacOS" "$RES" build/AppIcon.iconset
-cp index.html ui.js timer.js landscape.js "$RES/"
+cp index.html ui.js leaves.js timer.js landscape.js stream.js water-mixes.js shuffle.js "$RES/"
 node sounds.cjs "$RES"
 swift icon.swift build/icon.png
 for n in 16 32 128 256 512; do

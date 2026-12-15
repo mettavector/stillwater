@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Stillwater</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#eee7cf;color:#153e3d;font:15px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;--ink:#153e3d;--paper:#fbf8ec;min-height:620px;height:100svh;position:relative}#art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:50px;transition:background .2s,transform .2s}button:hover{background:#ffffff70}button:active{transform:scale(.97)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #af6837;outline-offset:4px}svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}header,.row,.brand,.tools,.controls,.status,.entry{display:flex;align-items:center}header{position:absolute;top:4%;left:4%;right:4%;justify-content:space-between}.brand{font:500 26px Georgia;letter-spacing:-1px;gap:10px}.brand svg{width:37px;height:37px;stroke-width:1.4}.tools{gap:10px}.tools button,.circle{background:#fffff550;border:1px solid #fff9;width:44px;height:44px}.tools button:last-child{width:auto;padding:0 18px;font-weight:500;font-size:14px}
+*{box-sizing:border-box}body{margin:0;background:#eee7cf;color:#153e3d;font:15px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;--ink:#153e3d;--paper:#fbf8ec;min-height:620px;height:100svh;position:relative}#art,#shore,#lake{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:50px;transition:background .2s,transform .2s}button:hover{background:#ffffff70}button:active{transform:scale(.97)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #af6837;outline-offset:4px}svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}header,.row,.brand,.tools,.controls,.status,.entry{display:flex;align-items:center}header{position:absolute;top:4%;left:4%;right:4%;justify-content:space-between}.brand{font:500 26px Georgia;letter-spacing:-1px;gap:10px}.brand svg{width:37px;height:37px;stroke-width:1.4}.tools{gap:10px}.tools button,.circle{background:#fffff550;border:1px solid #fff9;width:44px;height:44px}.tools button:last-child{width:auto;padding:0 18px;font-weight:500;font-size:14px}
 main{position:absolute;top:17%;left:0;right:0;display:flex;flex-direction:column;align-items:center}.status{font-size:13px;letter-spacing:2px;font-weight:600;text-transform:uppercase;gap:10px}.status svg{width:18px}.dots{display:flex;gap:7px;align-items:center}.dots b{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1px #234e4b77}.dots .active{background:var(--ink);box-shadow:0 0 0 3px #fff8}.dots .past{background:#698988}
 #time{font-size:min(19vh,24vw,170px);font-weight:250;font-family:-apple-system,"Helvetica Neue",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.027em;line-height:1.12;padding-right:.027em;margin:.6vh 0}
 .entry{position:relative;justify-content:center;gap:9px}.entry input{background:none;border:0;max-width:70vw;min-width:80px;padding:6px 2px;outline:0;border-radius:0;border-bottom:1px solid transparent;text-align:center;font-size:clamp(17px,2.6vh,23px);letter-spacing:-.02em}.entry input:focus{border-color:#193c3c70;outline:0}input::placeholder{color:inherit;opacity:.72}.entry svg{width:17px;opacity:.75}#measure{position:absolute;visibility:hidden;white-space:pre;pointer-events:none}
@@ -17,12 +17,59 @@ dialog{margin:auto;border:0;border-radius:27px;background:var(--paper);color:var
 #quickVolume::-webkit-slider-runnable-track{height:4px;border-radius:8px;background:linear-gradient(to right,var(--ink) var(--fill),#153e3d33 var(--fill))}
 #quickVolume::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--ink);margin-top:-5px;box-shadow:0 0 0 2px #fffff599}
 @media(max-width:370px){.brand{font-size:18px}.brand svg{width:27px}.tools{gap:5px}.volume-bar{padding-right:10px}#quickVolume{width:54px}}
+#lake{top:69.8%;height:30.2%}
+.pines{position:absolute;left:0;bottom:0;width:25%;height:65%;pointer-events:none}
+#pineRight{left:auto;right:0;transform:scaleX(-1)}
+#birds{position:absolute;top:8%;width:100%;height:36%;pointer-events:none}
+#prefs{width:min(670px,94vw);max-height:94svh}
+#prefs .layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:20px}
+#prefs .fields{margin:0 0 18px}
+#prefs .extras{border-left:1px solid #153e3d22;padding-left:23px}
+#prefs h3{margin:0 0 10px;font:normal 21px Georgia}
+#prefs .row{justify-content:space-between;min-height:38px}
+#prefs .row label{display:flex;align-items:center;gap:7px}
+#prefs p{margin:6px 0;font-size:13px}
+#prefs .between{font-size:13px}
+#prefs #waterLevel{padding:0;margin:10px 0;cursor:pointer}
+#prefs #waterPreview{font-weight:500;text-decoration:underline;text-underline-offset:3px}
+#prefs .visuals{margin-top:16px;border-top:1px solid #153e3d22;padding-top:12px}
+#prefs #warn{margin:10px 0}
+#prefs button[hidden]{display:none}
+#prefs button:disabled{opacity:.55}
+@media(max-width:640px){#prefs{width:min(410px,94vw);padding:20px}#prefs .layout{grid-template-columns:1fr;gap:12px}#prefs .extras{padding:14px 0 0;border-left:none;border-top:1px solid #153e3d22}}
+.brand small{display:block;margin-top:3px;font:italic 14px/1.2 Georgia,serif;letter-spacing:0;color:#385e59;white-space:nowrap}
+@media(max-width:600px){.brand small{font-size:12px}}
+@media(max-width:430px){.brand small{font-size:11px}.brand svg{width:26px}.tools{gap:5px}.volume-bar{padding-right:9px}#quickVolume{width:55px}}
+@media(max-width:365px){.brand svg{display:none}.brand small{font-size:10px}#quickVolume{width:46px}#sound{width:30px}.volume-bar{padding-right:6px}}
+@media(max-width:1000px){main{top:21%}}
+.night .brand small{color:#d3e3e7}
+body.night .brand,body.night main,body.night #progress{color:#fffbed}
+.night .tools button:last-child,.night .volume-bar,.night .circle{background:#eff5efda;color:var(--ink)}
+.night .dots b{box-shadow:inset 0 0 0 1px #fff9}
+.night .dots .active{background:#fffbed;box-shadow:0 0 0 3px #fff4}
+.night .dots .past{background:#bdd2d8}
+.night .primary{background:#f8efda;color:var(--ink)}
+.night .entry input:focus{border-color:#fff9}
+.night #progress:hover{background:#ffffff24}
+.night #shore,.night .pines{filter:brightness(.67) hue-rotate(17deg)}
+#leaves{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#gratitude{font:clamp(22px,min(4.4vh,5.9vw),42px)/1.23 Georgia,serif;letter-spacing:-.025em;text-align:center;margin:.6vh 0;min-height:min(21.28vh,26.88vw,190px);max-width:95%;align-content:center}
+#gratitude span{display:block;font-size:.76em;font-style:italic;margin-top:.35em}
+@media(prefers-reduced-motion:no-preference){body.effects #gratitude:not([hidden]){animation:arrive 1s ease-out}}
+@keyframes arrive{from{opacity:0}to{opacity:1}}
+body.finished .entry:has(input:placeholder-shown){visibility:hidden}
+@media(max-width:600px){body.finished #birds{top:2%;height:21%}}
 </style></head><body>
 <canvas id="art" aria-hidden="true"></canvas>
-<header><div class="brand"><i data-icon="sun"></i>Stillwater</div><div class="tools"><div class="volume-bar"><button id="sound" title="Mute all sounds" aria-label="Mute all sounds"></button><input type="range" id="quickVolume" aria-label="Volume" min="0" max="100"></div><button id="settings" aria-label="Settings"><i data-icon="settings"></i><span>Settings</span></button></div></header>
+<canvas id="lake" aria-hidden="true"></canvas><canvas id="shore" aria-hidden="true"></canvas>
+<canvas class="pines" id="pineLeft" aria-hidden="true"></canvas><canvas class="pines" id="pineRight" aria-hidden="true"></canvas>
+<canvas id="birds" aria-hidden="true"></canvas>
+<canvas id="leaves" aria-hidden="true"></canvas>
+<header><div class="brand"><i data-icon="sun"></i><div>Stillwater<small>Focus deeply. Return gently.</small></div></div><div class="tools"><div class="volume-bar"><button id="sound" title="Mute all sounds" aria-label="Mute all sounds"></button><input type="range" id="quickVolume" aria-label="Volume" min="0" max="100"></div><button id="settings" aria-label="Settings"><i data-icon="settings"></i><span>Settings</span></button></div></header>
 <main>
 <div class="status"><i data-icon="leaf"></i><span id="phase">Focus</span></div>
 <div id="time" role="timer">25:00</div>
+<div id="gratitude" role="status" hidden>Your effort today matters. <span>Take a moment to appreciate it.</span></div>
 <label class="entry"><i data-icon="edit"></i><input id="task" placeholder="What are you working on?" aria-label="Current task" maxlength="140" autocomplete="off"><span id="measure"></span></label>
 <button id="progress" title="Change Pomodoro count"><span class="dots" aria-hidden="true"></span><span id="round"></span></button>
 <div class="controls"><button class="circle" id="reset" aria-label="Reset session" title="Reset session"><i data-icon="reset"></i></button><button class="primary" id="start"></button><button class="circle" id="skip" title="Skip current interval" aria-label="Skip current interval"><i data-icon="skip"></i></button></div>
@@ -34,7 +81,7 @@ dialog{margin:auto;border:0;border-radius:27px;background:var(--paper);color:var
 <div id="toast" role="status" hidden></div>
 <dialog id="prefs"><form id="form">
 <div class="between"><h2>Session settings</h2><button type="button" class="circle" id="close" aria-label="Close"><i data-icon="close"></i></button></div>
-<div class="fields">
+<div class="layout"><div><div class="fields">
 <label>Focus (min)<input id="focus" type="number" min="1" max="180" required></label>
 <label>Break (min)<input id="rest" type="number" min="1" max="60" required></label>
 <label>Pomodoros<input id="count" type="number" min="1" max="24" required></label>
@@ -42,11 +89,27 @@ dialog{margin:auto;border:0;border-radius:27px;background:var(--paper);color:var
 <label>Minimum ping gap<select id="low"><option value="1">1 min</option><option value="1.5">1.5 min</option><option value="2">2 min</option><option value="2.5">2.5 min</option><option value="3">3 min</option><option value="3.5">3.5 min</option><option value="4">4 min</option><option value="4.5">4.5 min</option><option value="5">5 min</option></select></label>
 <label>Maximum ping gap<select id="high"><option value="1">1 min</option><option value="1.5">1.5 min</option><option value="2">2 min</option><option value="2.5">2.5 min</option><option value="3">3 min</option><option value="3.5">3.5 min</option><option value="4">4 min</option><option value="4.5">4.5 min</option><option value="5">5 min</option></select></label>
 </div>
-<div class="between"><label for="volume">Sound volume</label><button type="button" id="listen"><i data-icon="wave"></i>Listen</button></div>
+<div class="between"><label for="volume">Master volume</label><button type="button" id="listen"><i data-icon="wave"></i>Listen</button></div>
 <input type="range" id="volume" min="0" max="100">
 <p>Focus and breaks alternate automatically. Pings only play during focus. Each gap is picked at random, or set both limits equal for a steady rhythm.</p>
+</div>
+<div class="extras">
+<section aria-labelledby="noiseTitle">
+<h3 id="noiseTitle">Background Noise</h3>
+<div class="row"><label for="flow"><i data-icon="water"></i>Running water</label><button type="button" id="flow" class="switch" role="switch" aria-label="Running water"><span></span></button></div>
+<div class="between"><label for="waterLevel">Stream volume</label><output id="waterPct" for="waterLevel"></output></div>
+<input type="range" id="waterLevel" min="0" max="100">
+<div class="between"><button type="button" id="waterPreview">Listen</button><span id="flowStatus" role="status"></span></div>
+<div class="row"><label for="shuffle">Shuffle water</label><button type="button" id="shuffle" class="switch" role="switch" aria-label="Shuffle water"><span></span></button></div>
+<p>Blend six streams during focus and breaks.</p>
+</section>
+<section class="visuals">
+<div class="row"><label for="motion">Show visual effects</label><button type="button" id="motion" class="switch" role="switch" aria-label="Show visual effects"><span></span></button></div>
+<p>Swaying pines, flying birds, lake ripples and leaves on click.</p>
+<p id="reduceHint" hidden>Reduce Motion is on in system settings.</p>
+</section></div></div>
 <p id="warn" role="status"></p><button class="primary" id="save">Save settings</button>
 </form></dialog>
 <dialog id="confirm"><h2 id="question"></h2><p id="detail"></p><div class="between"><button id="cancel">Cancel</button><button class="primary" id="yes">Reset</button></div></dialog>
-<script src="landscape.js"></script><script src="timer.js"></script><script src="ui.js"></script>
+<script src="stream.js"></script><script src="water-mixes.js"></script><script src="shuffle.js"></script><script src="landscape.js"></script><script src="timer.js"></script><script src="leaves.js"></script><script src="ui.js"></script>
 </body></html>
