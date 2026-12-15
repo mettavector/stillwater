@@ -1,6 +1,6 @@
 // Bump the cache on shell changes. Let open sessions finish on their current version.
 const scope=self.registration.scope
-const prefix='stillwater:'+scope+':',version=prefix+'1'
+const prefix='stillwater:'+scope+':',version=prefix+'2'
 const shell=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png',
  'stream.js','water-mixes.js','shuffle.js','landscape.js','timer.js','leaves.js','ui.js','browser.js']
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(cache=>cache.addAll(shell))))

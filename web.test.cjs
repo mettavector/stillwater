@@ -17,7 +17,7 @@ test('offline shell covers the web interface and installed app icons',()=>{
  assert.equal(new URL(manifest.scope,scope).href,scope)
 })
 
-test('a wake lock granted after pause is released, then visibility restores it only while running',async()=>{
+function testBrowser(Notification){
  const events={},fields={},requests=[]
  const context=vm.createContext({
    native:false,location:{protocol:'https:'},window:{isSecureContext:true,clearInterval(){},addEventListener(){}},
@@ -26,8 +26,17 @@ test('a wake lock granted after pause is released, then visibility restores it o
    $:id=>fields[id]??={setAttribute(){},addEventListener(){}},matchMedia:()=>({matches:true}),
    cfg:{},timer:{running:false},browserView:null,landscape(){},adjust(){},clearInterval(){},pulse(){}
  })
+ if(Notification){
+   context.window.Notification=context.Notification=Notification
+   context.save=()=>{}
+ }
  context.window.setInterval=()=>1
  vm.runInContext(fs.readFileSync('browser.js','utf8'),context)
+ return {context,requests,events,fields}
+}
+
+test('a wake lock granted after pause is released, then visibility restores it only while running',async()=>{
+ const {context,requests,events}=testBrowser()
  const tick=()=>context.browserView.tick('25:00','Focus',true)
  let releases=0
  const grant=async()=>{
@@ -45,4 +54,22 @@ test('a wake lock granted after pause is released, then visibility restores it o
  context.timer.running=false;tick()
  assert.equal(releases,3)
  assert.equal(requests.length,0)
+})
+
+test('ask once on first start and honor a saved opt-out or dismissal',async()=>{
+ for(const response of ['granted','denied','default']){
+   let requests=0
+   const {context}=testBrowser({
+     permission:'default',
+     async requestPermission(){requests++;return response}
+   })
+   assert.equal(requests,0)
+   context.browserView.firstStart()
+   await new Promise(resolve=>setImmediate(resolve))
+   assert.equal(context.cfg.notify,response==='granted')
+   context.browserView.firstStart()
+   context.cfg.notify=false
+   context.browserView.firstStart()
+   assert.equal(requests,1)
+ }
 })

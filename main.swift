@@ -25,30 +25,6 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, NSWind
     var panel: NSPanel?
     var dismiss: Timer?
     var sound: AVAudioPlayer?
-    var stream: AVAudioPlayer?
-    var streamStop: Timer?
-    var streamVolume: Float = 0
-
-    func setStream(_ target:Float) {
-        streamStop?.invalidate()
-        streamVolume=target
-        if target == 0 {
-            guard let player=stream,player.isPlaying else{return}
-            player.setVolume(0,fadeDuration:0.25)
-            streamStop=Timer.scheduledTimer(withTimeInterval:0.3,repeats:false){[weak self] _ in
-                if self?.streamVolume == 0 {player.pause()}
-            }
-            return
-        }
-        if stream == nil,let url=Bundle.main.url(forResource:"brook",withExtension:"wav"){
-            stream=try? AVAudioPlayer(contentsOf:url)
-            stream?.numberOfLoops = -1
-        }
-        guard let player=stream else{return}
-        let starting = !player.isPlaying
-        if starting {player.volume=0;player.play()}
-        player.setVolume(test ? 0 : target, fadeDuration:starting ? 0.9 : 0.09)
-    }
     @objc func didWake(_ notice:Notification) {
         web.evaluateJavaScript("pulse();syncWater()")
     }
@@ -124,17 +100,20 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, NSWind
                 self.web.evaluateJavaScript("""
                 (()=>{ window.webkit.messageHandlers.stillwater.postMessage({night:true}); $('task').value='Test'; $('task').dispatchEvent(new Event('input'));
                 $('intent').value='Breathe'; $('intent').dispatchEvent(new Event('input'));
-                $('flow').click(); $('start').click(); timer.end=Date.now()+timer.next+400; })()
+                ready()
+                const silent=ctx.createGain();silent.gain.value=0;silent.connect(ctx.destination)
+                const originalShuffle=waterShuffle
+                waterShuffle=(audio,output,next)=>{output.disconnect();output.connect(silent);return originalShuffle(audio,output,next)}
+                $('start').click(); timer.end=Date.now()+timer.next+400; })()
                 """)
                 DispatchQueue.main.asyncAfter(deadline:.now()+1.8) {
                     let dark = self.bar.material == .hudWindow
-                    let playing = self.stream?.isPlaying == true && self.stream?.numberOfLoops == -1
                     self.web.evaluateJavaScript("""
-                    (()=>{ window.webkit.messageHandlers.stillwater.postMessage({night:false}); if(timer.running)$('start').click();
-                    return [cfg.task,timer.running,$('chimes').offsetWidth,$('phase').textContent].join('|') })()
+                    (()=>{ window.webkit.messageHandlers.stillwater.postMessage({night:false}); const playing=cfg.flow && shuffled?.current()!==undefined; if(timer.running)$('start').click();
+                    return [playing && !shuffled,cfg.task,timer.running,$('chimes').offsetWidth,$('phase').textContent].join('|') })()
                     """){ value,error in
                         let message=self.panel?.contentView?.subviews.compactMap{($0 as? NSTextField)?.stringValue}.last
-                        let ok = value as? String == "Test|false|42|Focus" && self.sound != nil && message=="Breathe" && !self.running
+                        let ok = value as? String == "true|Test|false|42|Focus" && self.sound != nil && message=="Breathe" && !self.running
                         DispatchQueue.main.asyncAfter(deadline:.now()+0.55) {
                             let window = self.window!
                             let barHeight = window.frame.height - self.web.bounds.height
@@ -147,9 +126,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, NSWind
                                 && bar.bounds.width == self.web.bounds.width && window.titleVisibility == .hidden
                             let adaptive = dark && bar.material == .titlebar
                             print("Movable, controls, glass, adaptive, height:",movable,controls,glass,adaptive,barHeight)
-                            let passed = ok && playing && self.stream?.isPlaying == false && movable && controls && glass && adaptive
-                            print("Hidden timer, chime, intention, water loop and pause:",passed,value ?? "",error?.localizedDescription ?? "")
-                            self.web.evaluateJavaScript("$('shuffle').click(); $('waterPreview').click()")
+                            let passed = ok && movable && controls && glass && adaptive
+                            print("Hidden timer, chime, intention, automatic shuffle and pause:",passed,value ?? "",error?.localizedDescription ?? "")
+                            self.web.evaluateJavaScript("$('waterPreview').click()")
                             DispatchQueue.main.asyncAfter(deadline:.now()+1.0){
                                 self.web.evaluateJavaScript("(()=>{const ok=ctx.state==='running' && shuffled?.current()!==undefined; $('waterPreview').click(); return ok && !shuffled})()"){result,_ in
                                     print("Shuffle play and stop:",result ?? "failed")
@@ -205,7 +184,6 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, NSWind
                 if let a=activity{ProcessInfo.processInfo.endActivity(a);activity=nil}
             }
         }
-        if let gain=data["stream"] as? Double {setStream(Float(min(1,max(0,gain))))}
         if let v=data["liveVolume"] as? Double {sound?.volume=Float(v)}
         if let tone=data["tone"] as? String,let vol=data["volume"] as? Double,vol>0,
            ["end","bowl","wood","drop"].contains(tone),

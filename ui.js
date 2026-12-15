@@ -16,8 +16,9 @@ mute:'M3 9h4l5-4v14l-5-4H3z M16 10l5 5 M16 15l5-5',down:'M6 9l6 6 6-6'}
 function icon(name){return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[name]+'"/></svg>'}
 document.querySelectorAll('i[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon))
 const native=window.webkit?.messageHandlers?.stillwater
-const cfg={motion:true,shuffle:false,flow:false,waterLevel:45,focus:25,rest:5,count:4,low:2,high:3,chimes:true,volume:35,tone:'bowl',task:'',intent:'',mute:false}
+const cfg={motion:true,flow:true,waterLevel:45,focus:25,rest:5,count:4,low:2,high:3,chimes:true,volume:35,tone:'bowl',task:'',intent:'',mute:false}
 try{let stored=window.savedSettings||localStorage.getItem('stillwater1');if(stored)Object.assign(cfg,JSON.parse(stored))}catch{}
+delete cfg.shuffle
 if(!cfg.volume){cfg.mute=true;cfg.volume=35}
 const timer=new Session(cfg)
 function save(){
@@ -28,7 +29,7 @@ function save(){
 let browserView
 let ctx,removeToast,resizeID,lastStatus,lastRunning
 function ready(){
- if(native&&!cfg.shuffle)return
+ if(native&&!cfg.flow&&!previewTimeout)return
  try{ctx??=new AudioContext();if(ctx.state==='suspended')ctx.resume()}catch{toast('Audio unavailable on this device')}
 }
 function toast(message){
@@ -106,7 +107,7 @@ function paint(){
  $('sound').title=cfg.mute?'Unmute':'Mute all sounds';$('sound').setAttribute('aria-label',$('sound').title)
  draw()
 }
-$('start').onclick=()=>{ready();pulse();if(timer.running)timer.pause(Date.now());else timer.start(Date.now());draw()}
+$('start').onclick=()=>{ready();pulse();if(timer.running)timer.pause(Date.now());else {browserView?.firstStart();timer.start(Date.now())}draw()}
 function setVolume(level){
  cfg.mute=level===0
  if(level>0)cfg.volume=level
@@ -160,11 +161,11 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Space'&&e.target===document.body&&!document.querySelector('dialog[open]')){e.preventDefault();if(!e.repeat)$('start').click()}
 })
 window.addEventListener('resize',()=>{clearTimeout(resizeID);resizeID=setTimeout(()=>{landscape($('art'));adjust()},140)})
-let streamSource,streamGain,streamBuffer,previewTimeout,fadeTimeout
+let previewTimeout
 let shuffled,shuffleGain
 const nextWater=waterBag()
 function streamAudio(gain){
- if(cfg.shuffle&&gain){
+ if(gain){
    ready()
    if(!ctx)return
    if(!shuffled){
@@ -180,35 +181,11 @@ function streamAudio(gain){
    out.gain.setTargetAtTime(0,ctx.currentTime,.045)
    setTimeout(()=>{old.stop();out.disconnect()},300)
  }
- if(cfg.shuffle)gain=0
- if(native){native.postMessage({stream:gain});return}
- if(!ctx)return
- clearTimeout(fadeTimeout)
- if(!streamSource&&gain){
-   if(!streamBuffer){
-     const samples=brook()
-     streamBuffer=ctx.createBuffer(2,samples[0].length,24000)
-     samples.forEach((data,i)=>streamBuffer.copyToChannel(data,i))
-   }
-   streamSource=ctx.createBufferSource()
-   streamSource.buffer=streamBuffer;streamSource.loop=true
-   streamGain=ctx.createGain();streamGain.gain.value=0
-   streamSource.connect(streamGain).connect(ctx.destination)
-   streamSource.start()
- }
- if(!streamSource)return
- const param=streamGain.gain,now=ctx.currentTime
- param.cancelScheduledValues(now)
- param.setTargetAtTime(gain,now,gain?.16:.055)
- if(!gain)fadeTimeout=setTimeout(()=>{
-   streamSource.stop();streamSource.disconnect();streamGain.disconnect();streamSource=null
- },420)
 }
 function syncWater(){
  const playing=cfg.flow&&timer.running
  const amount=(playing||previewTimeout)&&!cfg.mute?cfg.waterLevel*cfg.volume/10000:0
  streamAudio(amount)
- $('shuffle').setAttribute('aria-checked',cfg.shuffle)
  $('flow').setAttribute('aria-checked',cfg.flow)
  $('waterLevel').value=cfg.waterLevel
  $('waterPct').textContent=cfg.waterLevel+'%'
@@ -222,13 +199,12 @@ function syncWater(){
 }
 function stopPreview(){clearTimeout(previewTimeout);previewTimeout=null}
 $('prefs').addEventListener('close',()=>{stopPreview();syncWater()})
-$('shuffle').onclick=()=>{cfg.shuffle=!cfg.shuffle;ready();save();syncWater()}
 $('flow').onclick=()=>{ready();stopPreview();cfg.flow=!cfg.flow;save();syncWater()}
 $('waterLevel').oninput=e=>{cfg.waterLevel=e.target.valueAsNumber;save();syncWater()}
 $('waterPreview').onclick=()=>{
  ready()
  if(previewTimeout)stopPreview()
- else if(!cfg.mute&&cfg.waterLevel)previewTimeout=setTimeout(()=>{stopPreview();syncWater()},cfg.shuffle?192000:8000)
+ else if(!cfg.mute&&cfg.waterLevel)previewTimeout=setTimeout(()=>{stopPreview();syncWater()},192000)
  syncWater()
 }
 $('motion').onclick=()=>{cfg.motion=!cfg.motion;save();animateScene();syncWater()}

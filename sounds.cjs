@@ -17,15 +17,3 @@ for(const [name,[freq,duration]] of Object.entries({bowl:[523.25,3.4],wood:[349.
  }
  fs.writeFileSync(process.argv[2]+'/'+name+'.wav',b)
 }
-
-const [left,right]=require('./stream.js')()
-const pcm=Buffer.alloc(44+4*left.length)
-pcm.write('RIFF');pcm.writeUInt32LE(pcm.length-8,4);pcm.write('WAVEfmt ',8)
-pcm.writeUInt32LE(16,16);pcm.writeUInt16LE(1,20);pcm.writeUInt16LE(2,22)
-pcm.writeUInt32LE(24000,24);pcm.writeUInt32LE(96000,28);pcm.writeUInt16LE(4,32)
-pcm.writeUInt16LE(16,34);pcm.write('data',36);pcm.writeUInt32LE(pcm.length-44,40)
-for(let i=0;i<left.length;i++){
- pcm.writeInt16LE(Math.round(left[i]*32767),44+i*4)
- pcm.writeInt16LE(Math.round(right[i]*32767),46+i*4)
-}
-fs.writeFileSync(process.argv[2]+'/brook.wav',pcm)

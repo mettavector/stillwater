@@ -49,13 +49,27 @@ if(!native){
    $('notifyHint').textContent=hint||(!canNotify?'Reminders appear inside Stillwater.':Notification.permission==='denied'?
    'Notifications are blocked in your browser settings.':'Show task and intention text outside this tab when it’s hidden. Keep the app open.')
  }
- $('notify').onclick=async()=>{
-   if(cfg.notify&&Notification.permission==='granted'){cfg.notify=false;save();notifyStatus();return}
+ let requesting=false
+ function firstStart(){
+   if(!canNotify||cfg.notify!==undefined||Notification.permission==='denied')return
+   requestReminders()
+ }
+ async function requestReminders(){
+   if(requesting)return
+   requesting=true
+   // Remember a dismissal even if the tab closes while the prompt is open.
+   cfg.notify=false
+   save()
    try{
-     const permission=await Notification.requestPermission()
+     const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission
      cfg.notify=permission==='granted'
      save();notifyStatus(permission==='default'?'Permission dismissed. Reminders stay in the app.':'')
    }catch{notifyStatus('Notifications unavailable. Reminders stay in the app.')}
+   finally{requesting=false}
+ }
+ $('notify').onclick=()=>{
+   if(cfg.notify&&Notification.permission==='granted'){cfg.notify=false;save();notifyStatus();return}
+   requestReminders()
  }
  async function remind(message){
    if(mini&&!mini.closed){
@@ -123,7 +137,7 @@ if(!native){
    }
    lastTime=time
  }
- browserView={tick,remind}
+ browserView={tick,remind,firstStart}
  $('prefs').addEventListener('close',()=>{if(mini)pulse()})
  document.addEventListener('visibilitychange',()=>{syncLock();notifyStatus()})
  window.addEventListener('pagehide',()=>{leaving=true;syncLock();mini?.close()})
