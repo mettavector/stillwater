@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stillwater · Leaf studies</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui;color:var(--foreground,#254743)}main{max-width:920px;margin:auto}nav,footer,.group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}nav,footer{justify-content:space-between;margin:10px 0}button{font:inherit;color:inherit;background:transparent;padding:8px 13px;border-radius:30px;border:1px solid var(--border,#9cb7b5);cursor:pointer}button:hover{border-color:currentColor}button[aria-pressed=true]{background:#174d47;color:ivory;border-color:#174d47}
+#stage{position:relative;height:clamp(344px,60vw,500px);overflow:hidden;border-radius:var(--radius,18px);isolation:isolate;color:#153e3d;background:#cadbd1;cursor:pointer;user-select:none;touch-action:manipulation}
+canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+#lake{top:69.8%;height:30.2%}.pines{top:35%;width:25%;height:65%}#pineRight{left:auto;right:0;transform:scaleX(-1)}#birds{top:8%;height:36%}
+#stage.night{color:#fffae9}.night #shore,.night .pines{filter:brightness(.67) hue-rotate(17deg)}
+.logo{position:absolute;left:4%;top:6%;font:20px Georgia;letter-spacing:-.6px}.logo em{display:block;font-size:12px;margin-top:3px;letter-spacing:0}
+.clock{position:absolute;top:21%;width:100%;text-align:center}.clock small{font:600 10px system-ui;letter-spacing:3px}.clock strong{display:block;font:250 clamp(64px,13vw,108px)/1.2 system-ui;letter-spacing:-.05em;font-variant-numeric:tabular-nums}.clock span{font-size:12px}
+.hint{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;background:#fffdf0e8;color:#1d4442;border-radius:40px;padding:10px 18px;box-shadow:0 3px 15px #102f3422;transition:opacity .6s}
+input{width:95px;accent-color:#237569}output{min-width:2ch}p{margin:8px 0 12px;font-size:14px;line-height:1.5}
+@media(max-width:510px){button{font-size:12px;padding:7px 10px}.logo{font-size:16px}.logo em{font-size:10px}.clock{top:25%}footer{font-size:13px}}
+</style>
+<main>
+<nav><div class="group"><button id="fan" aria-pressed="true">A · Soft spray</button><button id="wind" aria-pressed="false">B · Passing breeze</button></div><button id="light">Night</button></nav>
+<div id="stage" role="button" tabindex="0" aria-label="Release leaves here. Press Space or Enter for a sample.">
+<canvas id="art"></canvas><canvas id="lake"></canvas><canvas id="shore"></canvas><canvas class="pines" id="pineLeft"></canvas><canvas class="pines" id="pineRight"></canvas><canvas id="birds"></canvas>
+<div class="logo">Stillwater<em>Focus deeply. Return gently.</em></div>
+<div class="clock"><small>FOCUS</small><strong>25:00</strong><span>Pomodoro 1 of 4</span></div>
+<div class="hint">Click anywhere to scatter leaves</div><canvas id="leaves"></canvas>
+</div>
+<footer><label class="group">Leaves <input type="range" min="3" max="18" value="9" id="count"><output>9</output></label><div class="group"><button id="slow" aria-pressed="false">Slow motion</button><button id="demo">Replay</button></div></footer>
+<p id="desc">A small fan of willow leaves rises from your click, turns, then settles.</p>
+</main><script>
+const el=id=>document.getElementById(id),stage=el('stage'),cfg={motion:true}
+let dark=false
+/*SCENE*/
+const surfaceLayer=el('leaves'),pen=surfaceLayer.getContext('2d')
+let mode=0,slow=false,particles=[],frame,last=0
+const rand=(a,b)=>a+Math.random()*(b-a)
+function resize(){
+ const d=Math.min(devicePixelRatio,2)
+ surfaceLayer.width=stage.clientWidth*d;surfaceLayer.height=stage.clientHeight*d
+ pen.setTransform(d,0,0,d,0,0)
+ landscape(el('art'))
+}
+new ResizeObserver(resize).observe(stage)
+function scatter(x,y){
+ const n=+el('count').value,dir=x>stage.clientWidth*.55?-1:1
+ const scale=Math.min(1,stage.clientWidth/570),colors=dark?['#edc07c','#b6dabe','#8bbdad','#fae3ad']:['#33745c','#a47b33','#508d77','#809243','#bd653b']
+ for(let i=0;i<n;i++){
+   const side=(i+rand(.1,.9))/n*2-1
+   particles.push({x,y,dir,mode,scale,side,age:-rand(0,mode?.42:.12),life:rand(2.1,2.95)+mode*.68,
+    vx:side*rand(120,235),lift:rand(65,129)*(1-.35*side*side),drift:rand(130,246),
+    len:rand(14,26)*(.78+.22*scale),p:rand(0,6.28),phase:rand(2.5,4.8),color:colors[i%colors.length]})
+ }
+ particles=particles.slice(-110)
+ if(!frame){last=performance.now();frame=requestAnimationFrame(draw)}
+}
+function draw(now){
+ const dt=Math.min(.06,(now-last)/1000)*(slow?.38:1);last=now
+ pen.clearRect(0,0,stage.clientWidth,stage.clientHeight)
+ for(const q of particles){
+   q.age+=dt
+   const t=q.age,u=t/q.life
+   if(u<=0||u>=1)continue
+   const ease=1-Math.exp(-3*t),flutter=Math.sin(q.phase*t+q.p)
+   let dx=q.vx*.54*ease+14*flutter*ease,dy=-q.lift*(1-Math.exp(-5*t))+167*u**1.65
+   if(q.mode){
+     dx=q.dir*(q.drift*(1-Math.exp(-.75*t))+.16*q.vx*ease+18*flutter*ease)
+     dy=-q.lift*.52*ease+q.side*54*ease-42*Math.sin(u*5.6)*ease+67*u*u+8*flutter*ease
+   }
+   const a=q.mode?q.dir*.64+.63*flutter:q.side*.8+q.p+t*(q.side*2+.6)+flutter*.48
+   pen.save()
+   pen.translate(q.x+dx*q.scale,q.y+dy*q.scale)
+   pen.globalAlpha=.96*Math.min(1,t*9,(1-u)*3.2)
+   pen.rotate(a)
+   const size=q.len*Math.min(1,.28+7*t)
+   pen.scale(size,size*(.2+.8*Math.abs(Math.cos(q.p+t*3.1)))*(q.mode?1.25:1))
+   pen.fillStyle=q.color;pen.beginPath();pen.moveTo(-.5,0)
+   pen.bezierCurveTo(-.18,-.33,.14,-.17,.53,.02);pen.bezierCurveTo(.2,.07,-.1,.35,-.5,0);pen.fill()
+   pen.fillStyle='#ffefb54d';pen.beginPath();pen.moveTo(-.5,0);pen.bezierCurveTo(-.18,-.33,.14,-.17,.53,.02);pen.quadraticCurveTo(.07,-.05,-.5,0);pen.fill()
+   pen.strokeStyle='#35452b99';pen.lineWidth=.028;pen.beginPath();pen.moveTo(-.68,.055);pen.quadraticCurveTo(-.27,-.035,.31,0);pen.stroke()
+   pen.restore()
+ }
+ particles=particles.filter(q=>q.age<q.life)
+ frame=particles.length?requestAnimationFrame(draw):null
+}
+function demo(){scatter(stage.clientWidth*(mode?.28:.5),stage.clientHeight*.67)}
+stage.onclick=e=>{const b=stage.getBoundingClientRect();document.querySelector('.hint').style.opacity=0;scatter(e.clientX-b.left,e.clientY-b.top)}
+stage.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();demo()}}
+for(const [i,id] of ['fan','wind'].entries())el(id).onclick=()=>{
+ mode=i;particles=[];el('fan').setAttribute('aria-pressed',!i);el('wind').setAttribute('aria-pressed',!!i)
+ el('desc').textContent=i?'A loose ribbon of broader leaves curls sideways toward the open sky.':'A small fan of willow leaves rises from your click, turns, then settles.'
+ demo()
+}
+el('light').onclick=()=>{dark=!dark;el('light').textContent=dark?'Day':'Night';resize();particles=[];demo()}
+el('demo').onclick=demo
+el('slow').onclick=()=>{slow=!slow;el('slow').setAttribute('aria-pressed',slow);particles=[];demo()}
+el('count').oninput=e=>document.querySelector('output').value=e.target.value
+el('count').onchange=()=>{particles=[];demo()}
+if(!calm.matches)setTimeout(demo,320)
+</script></html>

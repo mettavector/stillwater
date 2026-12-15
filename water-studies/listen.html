@@ -1,0 +1,162 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stillwater · Water studies</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% 0,#ffebcc,transparent 55%),linear-gradient(#cee3dd,#faf6e9 58%,#a3cbc6);font:16px system-ui;color:#173f40}main{margin:auto;max-width:610px;padding:6vh 20px}small{letter-spacing:.19em;font-size:11px;font-weight:650}h1{font:42px Georgia;margin:16px 0}p{line-height:1.55;margin:8px 0 26px}button{color:inherit;font:inherit;border:1px solid #fff9;background:#fffaf0aa;border-radius:20px;display:flex;width:100%;padding:16px;align-items:center;gap:16px;text-align:left;margin:9px 0;cursor:pointer}button:hover{background:#fffaf0}button[aria-pressed=true]{background:#174749;color:#fffbed}b{display:grid;place-items:center;width:42px;height:42px;border-radius:100%;background:#7bada950;flex:none;font-size:14px}strong{display:block;font:21px Georgia;margin-bottom:4px}span{font-size:14px}footer{margin-top:22px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}input{accent-color:#174749;vertical-align:middle;width:100px}</style>
+<style>button{padding:12px 16px;margin:7px 0}button:first-child{margin-bottom:20px;border:1px solid #58837c}main{padding:4vh 20px}h1{font-size:36px}p{margin-bottom:17px}footer{margin-top:16px}#stop{width:auto;display:inline-block;padding:8px 18px}</style>
+<main><small>STILLWATER &nbsp; / &nbsp; WATER STUDIES &nbsp; 02</small><h1>Back to the brook</h1><p>Switch sounds midstream to compare the same moment. Each pass brings a new stretch of water.</p><section></section><footer><label>Volume <input type="range" value="45" min="0" max="100"></label><button id="stop">Stop</button></footer></main>
+<script>
+// Synthesize a small stream entirely offline. The same PCM feeds Web Audio and macOS.
+function brook(seconds=36,rate=24000){
+ let seed=nextSeed
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const n=seconds*rate,blend=rate*2
+ const channels=[new Float32Array(n+blend),new Float32Array(n+blend)]
+ // Water over rocks: low turbulent flow, brighter splashes, slow independent swells.
+ for(const data of channels){
+   let low=0,mid=0,air=0,drift=0,rush=0,foam=0
+   for(let i=0;i<data.length;i++){
+     const noise=random()*2-1
+     low+=.06*(noise-low);mid+=.30*(noise-mid);air+=.73*(noise-air)
+     drift+=.016*(low-drift)
+     rush+=.00012*(random()-.5-rush)
+     foam+=.0014*(random()-.5-foam)
+     data[i]=(.27+8*rush)*(low-drift)+(.098+1.8*foam)*(mid-low)+.021*(air-mid)
+   }
+ }
+ // Short, rising resonances of bubbles bursting at varying depths.
+ for(let i=0;i<(seconds+2)*165;i++){
+   let at=Math.floor(random()*(n+blend)),pan=random(),f=340+random()**2*2400
+   const length=(.014+random()*.057)*rate,amp=.009+.045*random()**3
+   const rise=.03+random()*.25,omega=2*Math.PI*f/rate
+   for(let k=0;k<length && at+k<n+blend;k++){
+     const u=k/length
+     const v=amp*Math.sin(omega*k*(1+rise*u))*Math.exp(-5*u)*Math.min(u*18,1)
+     channels[0][at+k]+=v*(1-pan);channels[1][at+k]+=v*pan
+   }
+ }
+ return channels.map((data,ch)=>{
+   for(let i=0;i<blend;i++){
+     const angle=i/blend*Math.PI/2
+     data[i]=data[i]*Math.sin(angle)+data[n+i]*Math.cos(angle)
+   }
+   return data.subarray(0,n)
+ })
+}
+if(typeof module!=='undefined')module.exports=brook
+// The original and five variations, all starting from the same Stillwater PCM.
+// dry blend, low-pass smoothing, current, ripple strength, time between drops, drop level
+const mixes=[
+ [1,1,0,0,0,0],
+ [.78,.31,.025,0,11,.14],
+ [.19,.29,.105,.58,0,0],
+ [.08,.23,.035,.09,6.5,.23],
+ [.36,.37,.07,.36,8,.19],
+ [.05,.16,.14,.23,0,0]
+]
+const rate=24000
+function detail(which,seconds,random=Math.random){
+ const [,,current,ripple,gap,level]=mixes[which]
+ const n=seconds*rate,pcm=[new Float32Array(n),new Float32Array(n)]
+ const range=(a,b)=>a+(b-a)*random()
+ // A rounded impact and a rising air pocket, with no spray or high-frequency crackle.
+ function pocket(t,hz,amp,pan,length,rise){
+   const offset=Math.round(t*rate)
+   let phase=0
+   for(let j=0;j<length*rate&&j+offset<n;j++){
+     const u=j/(length*rate)
+     phase+=2*Math.PI*hz/rate*(1+rise*(1-Math.exp(-3*u)))
+     const v=amp*Math.sin(phase)*Math.min(1,j/85)*Math.exp(-6.8*u)
+     pcm[0][offset+j]+=v*Math.sqrt(1-pan)
+     pcm[1][offset+j]+=v*Math.sqrt(pan)
+   }
+ }
+ if(gap)for(let t=range(1.7,3.3);t<seconds-.6;t+=gap*range(.76,1.36)){
+   const pan=range(.21,.79),f=range(430,730),a=level*range(.78,1.1)
+   pocket(t,f*.54,a*.48,pan,.085,.12)
+   pocket(t+.013,f,a,pan,.152,range(.36,.68))
+   pocket(t+.038,f*1.17,a*.19,pan,.085,.27)
+   if(random()<.26)pocket(t+.24,f*.85,a*.37,pan,.092,.42)
+ }
+ if(ripple)for(let t=range(.4,1.6);t<seconds-1.8;t+=range(3.4,6.8)){
+   const p=range(.2,.8),span=range(.65,1.65)
+   for(let k=0;k<32;k++){
+     const u=random()
+     pocket(t+u*span,range(185,615),ripple*range(.018,.097)*Math.sin(Math.PI*u),p+.13*(u-.5),range(.056,.14),range(.08,.32))
+   }
+ }
+ return pcm
+}
+function mix(which,base,extra){
+ if(!which)return base
+ const [dry,alpha,current]=mixes[which]
+ return base.map((data,c)=>{
+   const out=new Float32Array(data.length)
+   let lp=0,energy=0,original=0
+   for(let i=0;i<data.length;i++){
+     const t=i/rate
+     lp+=alpha*(data[i]-lp)
+     const swell=1+current*(Math.sin(t*1.24+c*.54)+.54*Math.sin(t*.69+c))
+     out[i]=(dry*data[i]+(1-dry)*lp)*swell+extra[c][i]
+     original+=data[i]**2;energy+=out[i]**2
+   }
+   const gain=Math.sqrt(original/energy)
+   for(let i=0;i<out.length;i++)out[i]*=gain
+   return out
+ })
+}
+if(typeof module!=='undefined')module.exports={mix,detail}
+const names=[['Original brook','The reference from Stillwater'],['1 · A single drop','Almost unchanged, with a drop every 8–15 seconds'],['2 · Ripples','Small, low ripples with no added drops'],['3 · Still pool','Soft current with a more distinct, hollow plop'],['4 · River bend','A few drops among little eddies'],['5 · Deep water','Low, slow swells with no added drops']]
+let ctx,master,choice=-1,nextSeed=34687,timer,blocks=[]
+const slider=document.querySelector('input')
+slider.oninput=()=>{if(master)master.gain.setTargetAtTime(slider.value/100,ctx.currentTime,.02)}
+function schedule(start){
+ const first=nextSeed===34687
+ const base=brook()
+ nextSeed=1+Math.floor(Math.random()*2147483645)
+ const nodes=names.map((_,i)=>{
+   let seed=71109+i
+   const extra=detail(i,36,first?()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296):Math.random)
+   const samples=mix(i,base,extra)
+   const buffer=ctx.createBuffer(2,samples[0].length,rate)
+   samples.forEach((a,c)=>buffer.copyToChannel(a,c))
+   const node=ctx.createBufferSource(),gain=ctx.createGain()
+   node.buffer=buffer;node.connect(gain);gain.gain.value=i===choice?1:0
+   return {node,gain}
+ })
+ const envelope=ctx.createGain()
+ envelope.connect(master)
+ const at=Math.max(ctx.currentTime+.03,start)
+ envelope.gain.setValueAtTime(0,at)
+ envelope.gain.linearRampToValueAtTime(1,at+(first?.05:1))
+ envelope.gain.setValueAtTime(1,at+35)
+ envelope.gain.linearRampToValueAtTime(0,at+36)
+ for(const {node,gain} of nodes){gain.connect(envelope);node.start(at)}
+ blocks.push(nodes)
+ nodes[0].node.onended=()=>{blocks=blocks.filter(b=>b!==nodes)}
+ timer=setTimeout(()=>schedule(at+35),(at+32-ctx.currentTime)*1000)
+}
+const buttons=names.map(([name,desc],i)=>{
+ const el=document.createElement('button')
+ el.innerHTML='<b aria-hidden="true">▶</b><span><strong>'+name+'</strong>'+desc+'</span>'
+ el.setAttribute('aria-pressed','false')
+ document.querySelector('section').append(el)
+ el.onclick=()=>{
+   if(choice===i)return halt()
+   if(!ctx){ctx=new AudioContext();master=ctx.createGain();master.connect(ctx.destination);master.gain.value=slider.value/100}
+   ctx.resume();choice=i
+   if(!blocks.length)schedule(0)
+   for(const group of blocks)group.forEach(({gain},k)=>gain.gain.setTargetAtTime(k===i?1:0,ctx.currentTime,.035))
+   paint()
+ }
+ return el
+})
+function paint(){buttons.forEach((el,i)=>{el.setAttribute('aria-pressed',i===choice);el.firstChild.textContent=i===choice?'■':'▶'})}
+function halt(){
+ clearTimeout(timer)
+ for(const group of blocks)for(const {node,gain} of group){
+   gain.gain.setTargetAtTime(0,ctx.currentTime,.012)
+   node.stop(ctx.currentTime+.08)
+ }
+ blocks=[];choice=-1;nextSeed=34687;paint()
+}
+document.querySelector('#stop').onclick=halt
+</script></html>
